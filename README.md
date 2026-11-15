@@ -42,6 +42,8 @@ Running `05_random_forest_naive_bayes.ipynb` verifies and loads the earlier trus
 
 Running `06_xgboost_comparison.ipynb` trains CPU XGBoost, compares validation results with the stored tree and forest baselines, and saves and verifies the XGBoost checkpoint and native booster. It does not score the test partition.
 
+Running `07_knn_baseline.ipynb` trains a resource-limited KNN model on a stratified 50,000-row training sample, evaluates it on a stratified 100,000-row validation sample, selects a threshold by validation F1, and saves the checkpoint. These sampled validation results are not directly comparable to full-validation results; the test partition remains unscored.
+
 ## Reproducibility status and limitations
 
 The baseline notebook records package versions, the input fingerprint, feature choices and the seed and procedure for a stratified 70/15/15 split. It fits preprocessing on the training partition and selects a decision threshold using validation data. Results may vary across platforms and library versions; a clean-environment reproduction and the full project reproducibility declaration are still pending.
