@@ -1,0 +1,289 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[pagenumbers]{cvpr}
+\usepackage[breaklinks,colorlinks,allcolors=blue]{hyperref}
+\usepackage{url}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{microtype}
+\setlist{nosep,leftmargin=*}
+\def\confName{CVPR}
+\def\confYear{2026}
+
+\title{Financial Fraud Detection Using Machine Learning and Deep Learning}
+\author{Aman Kumar\quad M26MAC001\\
+Bhisham Sharma\quad M26MAC003\\
+Siddharth Bajpai\quad M26MAC009\\
+\small\url{https://github.com/Amankr2704/Financial-fraud-detection}\\
+Indian Institute of Technology Jodhpur}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+Financial fraud detection is a rare-event classification problem in which high accuracy can coexist with a large number of missed frauds. We compare six machine-learning models and a feed-forward neural network on PaySim, a synthetic mobile-money dataset containing 6,362,620 transactions and 8,213 fraud labels. Using a seed-42 stratified transaction-level split, we fit preprocessing on training data and select a model by validation average precision (AP). A documented full-feature XGBoost refit obtains the highest validation AP, 0.7823, compared with 0.6527 for a resource-limited random forest and 0.1781 for logistic regression. At a threshold selected by validation F1, the XGBoost refit obtains exploratory random-test AP 0.7562, precision 0.8287 and recall 0.6558, with 167 false alerts and 424 missed fraud cases. Feature ablations show validation AP falling to 0.3456 when both pre-transaction balances are removed. We also report a chronological stress test, checkpoint provenance and a runnable local demonstration. Our random-test result is exploratory: earlier analysis summarized the complete dataset, an earlier booster was scored on the same test partition, and the chronological protocol overlaps random-split rows. PaySim is synthetic, and neither protocol establishes real-world deployment performance.
+\end{abstract}
+
+\section{Introduction}
+Digital payment services process large numbers of transactions while fraudulent transactions constitute a small minority. A classifier that predicts every transaction as legitimate can therefore attain high overall accuracy and still fail to detect any fraud. A practical detector must trade off missed fraud against false alerts, the limited capacity of investigators, and the information available at the time a payment is assessed. We study this trade-off as supervised binary classification of synthetic transactions rather than claiming operational results for a particular financial institution.
+
+PaySim was introduced as a simulator for mobile-money fraud research, addressing the scarcity of shareable transaction datasets \cite{paysim}. In the version used here, 0.1291\% of transactions carry a fraud label. We compare a logistic-regression baseline, decision tree, random forest, Gaussian naive Bayes, $k$-nearest neighbors (KNN), XGBoost and an artificial neural network (ANN). The common evaluation uses five pre-transaction features and the same validation rows. Because training budgets and model settings differ, the resulting comparison concerns the implemented configurations rather than the best possible version of each model.
+
+Our project makes four concrete contributions. First, it provides a notebook-based comparison using precision-recall metrics suited to the observed class imbalance. Second, it records the effect of class weighting, decision thresholds and computational restrictions. Third, it provides feature ablations and a chronological stress test on the same dataset. Fourth, it packages executable notebooks, checkpoints, measured figures, environment requirements and a local working demo with an explicit reproducibility statement. These contributions are empirical and pedagogical; we do not propose a new model architecture or claim an exact reproduction of a prior paper.
+
+\paragraph{Evaluation qualification.} Model selection uses validation AP, and a decision threshold is selected by validation F1. However, the random test partition cannot be considered a pristine holdout. Prior exploratory data analysis (EDA) used aggregate statistics from all rows, the same random test set was previously scored using a different native booster, and its rows overlap the separate chronological protocol. We explicitly call the later test evaluation \emph{exploratory} throughout this paper. Our findings should not be read as a real-world or externally validated performance estimate.
+
+\section{Related Work}
+\paragraph{Synthetic mobile-money data.} Lopez-Rojas et al. \cite{paysim} describe PaySim as a financial mobile-money simulator for fraud detection. Synthetic data offers a shared benchmark when real transaction records cannot readily be published, but the generating process can impose patterns and prevalence that differ from real operations. The CSV used here is distributed through the Kaggle PaySim dataset page \cite{kaggle}.
+
+\paragraph{Fraud detection with boosted trees.} Hajek et al. \cite{hajek} study an XGBoost-based framework on PaySim, including class-balancing and outlier-detection approaches as well as financial considerations. Their protocol and proposed framework differ from ours: we do not reproduce their full pipeline, outlier detectors, cost-saving analysis or experimental results. We use their work as research context for studying boosting and imbalance, and use logistic regression as our own simple baseline. XGBoost itself is a scalable gradient-boosted tree system \cite{xgboost}; random forests are ensembles of randomized trees \cite{breiman}.
+
+\paragraph{Evaluating rare positives.} Precision-recall analysis is especially relevant for imbalanced binary classification because it directly reflects the proportion of positive alerts that are correct \cite{saito}. We report scikit-learn's non-interpolated average precision as the principal model-selection metric \cite{sklearn}; it should not be assumed numerically identical to trapezoidal area under a plotted precision-recall curve. ROC-AUC is presented as a secondary ranking metric, together with confusion counts that make the alert burden visible.
+
+\section{Dataset and Exploratory Analysis}
+\subsection{Data and task}
+The input file contains 6,362,620 synthetic mobile-money transactions, each with one binary \texttt{isFraud} label. Of these, 8,213 are labelled fraudulent and 6,354,407 legitimate, a fraud prevalence of approximately 0.1291\%. The original CSV contains 11 fields and occupies roughly 493.5 MB in the local environment. A full-file EDA audit found no missing cells. This finding applies to the downloaded file, not necessarily to other versions of the dataset.
+
+The modelling task is to estimate a fraud score from information assumed available before transaction completion. We use four numerical inputs: simulator \texttt{step}, transaction \texttt{amount}, sender's pre-transaction balance (\texttt{oldbalanceOrg}) and receiver's pre-transaction balance (\texttt{oldbalanceDest}); transaction \texttt{type} is categorical. We explicitly assume that both pre-transaction balances are available at the prediction point. This assumption is not guaranteed for a real payment network. Account identifiers, post-transaction balances and the simulator flag \texttt{isFlaggedFraud} are excluded as model inputs. The flag is distinct from the target label and may depend on a different rule.
+
+\subsection{Descriptive findings}
+Table~\ref{tab:types} summarizes labelled fraud by transaction type. All labelled fraud in this particular synthetic file occurs in \texttt{CASH\_OUT} and \texttt{TRANSFER}; this is a dataset property, not a general claim that fraud cannot occur in other payment types. Fraud prevalence within transfers is higher than within cash-outs, although the two types contribute similar numbers of fraud cases. Features such as transaction type and simulator time may expose implementation-specific patterns rather than transferable causal mechanisms.
+
+\begin{table}[t]
+\centering
+\caption{PaySim transaction types in the full dataset. The fraud rate is computed within each type.}
+\label{tab:types}
+\begin{tabular}{lrrr}
+\toprule
+Type & Total & Fraud & Rate (\%) \\
+\midrule
+CASH\_OUT & 2,237,500 & 4,116 & 0.184 \\
+PAYMENT & 2,151,495 & 0 & 0.000 \\
+CASH\_IN & 1,399,284 & 0 & 0.000 \\
+TRANSFER & 532,909 & 4,097 & 0.769 \\
+DEBIT & 41,432 & 0 & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To explore amount distributions without loading all plotted points into memory, EDA retains all 8,213 fraud cases and a reproducible approximately 2\% sample of legitimate cases, comprising 127,085 legitimate rows. The sample medians are approximately 441,423 for fraud and 73,724 for legitimate transactions. These summaries are descriptive and do not imply that any particular amount is sufficient to determine fraud. The amount plot uses $\log_{10}(1+\mathrm{amount})$ for display only; the modelling pipeline uses standard scaling instead. Time plots aggregate transactions into 24-step simulated days. The EDA counts, missingness and type summaries use all rows; the amount plot and quantiles use the stated sample.
+
+\subsection{Data integrity and distribution}
+The input CSV and its expected location are documented in \path{data/README.md}. The loader verifies its SHA-256 fingerprint and rejects missing selected values or unexpected target labels. For model runs, the numeric columns use memory-conscious data types and the categorical type is encoded using a training-fitted transformer. The raw CSV is excluded from Git because of its size. The fingerprint identifies the input file but does not itself prove that the experiment has been independently reproduced.
+
+\section{Method}
+\subsection{Preprocessing and prediction point}
+For each model, numerical inputs are standardized with means and standard deviations estimated on the relevant training rows, and transaction type is one-hot encoded. These fitted transformations are subsequently applied to validation and test inputs. Unseen categories are ignored by the encoder. Standardization is particularly relevant to distance-based KNN and optimization-based models; it is not necessary for tree models but is retained for a consistent pipeline. For the KNN experiment, preprocessing is fitted on its sampled training rows, not the entire training partition.
+
+The project uses a fixed seed of 42 and a two-stage stratified random split: 70\% training, 15\% validation and 15\% random test. Stratification approximately preserves the class proportions. The resulting partitions contain 4,453,834, 954,393 and 954,393 rows, respectively; the two smaller partitions each contain 1,232 fraud labels. Row indices are disjoint, but this design does not guarantee separation by account or transaction time. Earlier full-file EDA occurred before this split and therefore included test-set aggregates.
+
+\subsection{Model configurations}
+\paragraph{Logistic regression.} An L2-regularized, unweighted logistic model is our reference. For a transformed input $x$, it computes $p(y{=}1\mid x)=\sigma(w^\top x+b)$, where $\sigma$ is the sigmoid and the parameters are estimated from training labels. The model is fitted using the \texttt{lbfgs} solver and a maximum of 200 iterations. A separate experiment compares the same family with balanced class weights. Weighting alters the training loss rather than adding synthetic examples; we do not use SMOTE or perform a project-wide oversampling experiment.
+
+\paragraph{Decision tree and random forest.} A decision tree recursively partitions the transformed feature space, choosing splits to reduce class impurity. Our single tree has maximum depth 8 and minimum leaf size 100. The random forest \cite{breiman} combines 20 trees, each with maximum depth 12 and minimum leaf size 50. Each tree draws a bootstrap sample of 10\% of the training pool, with replacement. These choices reduce computational demand and are not claimed to be optimal. Both models share the selected features and training-fitted preprocessing.
+
+\paragraph{Algorithm 1: Random Forest.} Given the preprocessed training rows and their labels:
+\begin{enumerate}[label=\arabic*.,leftmargin=*,itemsep=1pt,topsep=2pt]
+\item Draw a 10\% bootstrap sample of the training pool, with replacement.
+\item Grow a decision tree on this sample. At each split, consider a random subset of features using the implementation's \texttt{sqrt} setting; apply the depth and leaf-size limits above.
+\item Repeat until 20 trees have been fitted. For an input transaction, average the 20 trees' predicted class probabilities to obtain the forest score.
+\end{enumerate}
+The validation threshold then converts this score into an alert. The bootstrap samples are drawn only from training rows; validation rows are used for evaluation and threshold selection.
+
+\paragraph{Naive Bayes and KNN.} Gaussian naive Bayes combines class priors and class-conditional feature distributions under a conditional-independence assumption. This is a deliberately simple reference, particularly because one-hot features are not Gaussian. KNN computes distances in the transformed feature space and combines the labels of 15 distance-weighted neighbors using a \texttt{kd\_tree} lookup. To keep inference tractable, it is trained on a deterministic stratified 50,000-row sample. Notebook 07 initially measures a 100,000-row validation sample; the seven-model comparison instead scores the trained KNN on all 954,393 validation rows. Its training data and inference cost therefore differ materially from those of the other models.
+
+\paragraph{Artificial neural network.} The ANN is a fully connected PyTorch model with hidden layers of 32 and 16 units, ReLU activations and one output logit. A sigmoid maps the logit to a fraud score. It uses weighted binary cross-entropy with the positive weight computed from training labels (approximately 773.7 in the saved run), Adam \cite{adam} with learning rate 0.001, batch size 32,768, and five epochs. The epoch with the highest validation AP is retained; the saved run selects epoch 5. The model's weights and preprocessing are stored separately. Weighted training can affect calibration, which is not evaluated in this project.
+
+\paragraph{XGBoost.} The selected documented refit uses 100 histogram boosting rounds, maximum tree depth 6, learning rate 0.1, row subsampling 0.8 and column subsampling 0.9. It uses the binary logistic objective and two CPU threads. Boosting adds trees sequentially to reduce a regularized training objective; unlike the forest, the trees are not independently averaged. There is no project-wide hyperparameter search, resampling or class-weight adjustment for this run. Notebook 10 trains this full-feature control and its matching preprocessor; notebook 09 loads both for the final comparison.
+
+\paragraph{Algorithm 2: XGBoost.} Given preprocessed training rows and binary labels:
+\begin{enumerate}[label=\arabic*.,leftmargin=*,itemsep=1pt,topsep=2pt]
+\item Initialize a constant model score. For each of 100 rounds, sample rows and columns according to the configured subsampling rates.
+\item Use the current logistic-loss gradients and the histogram tree method to fit a depth-limited tree that improves the regularized objective.
+\item Add the new tree's contribution to the current score using the learning rate 0.1. After the final round, apply the logistic transformation to obtain a fraud score.
+\end{enumerate}
+Model selection uses validation AP, and the decision threshold is selected separately by validation F1. The output scores have not been independently calibrated.
+
+\subsection{Metrics and selection}
+Let TP, FP, FN and TN denote true positives, false positives, false negatives and true negatives. At a fixed threshold,
+\begin{equation}
+P=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\qquad
+R=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},
+\end{equation}
+and $F_1=2PR/(P+R)$. Precision measures the fraction of alerts that are labelled fraud; recall measures the fraction of labelled fraud detected. AP summarizes the precision-recall curve over thresholds. For a random ranking its reference is approximately the positive prevalence, here about 0.001291. ROC-AUC describes ranking through true-positive and false-positive rates; accuracy is reported but is not our selection criterion.
+
+The seven models are ordered by AP on the complete validation partition; an AP tie is resolved by the displayed order. The selected model's threshold maximizes F1 on that same validation set. In the saved evaluation, the chosen XGBoost threshold is 0.32128769. Threshold-dependent validation metrics are optimistic because they are evaluated on the same rows used to select the threshold. The ANN also uses validation for epoch selection. No confidence intervals or repeated-seed variation were calculated, so differences should not be interpreted as statistical significance.
+
+\section{Experimental Results}
+\subsection{Validation comparison}
+Table~\ref{tab:models} reports the seven-model comparison using the same full validation rows. XGBoost reaches AP 0.7823, followed by random forest at 0.6527 and decision tree at 0.6281. The difference in AP between XGBoost and logistic regression is approximately 0.6042. This does not establish a fair equal-compute or fully tuned algorithm benchmark: KNN is trained on 50,000 sampled rows, the random forest is resource-limited, and models use different settings and imbalance handling.
+
+\begin{table}[t]
+\centering
+\caption{Full-validation comparison, sorted by AP. Precision, recall and F1 use each model's validation-selected threshold and are optimistic. All seven models are scored on the same 954,393 rows; training resources differ.}
+\label{tab:models}
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & AP & ROC & Prec. & Recall & F1 \\
+\midrule
+XGBoost & \textbf{.782} & .995 & .834 & .689 & .755 \\
+Random forest & .653 & .993 & .823 & .510 & .630 \\
+Decision tree & .628 & .982 & .772 & .558 & .648 \\
+ANN & .383 & .978 & .495 & .357 & .415 \\
+KNN & .221 & .717 & .407 & .236 & .299 \\
+Logistic regression & .178 & .932 & .242 & .235 & .239 \\
+Gaussian NB & .003 & .782 & .003 & 1.000 & .006 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:pr} shows the model precision-recall curves on validation. Gaussian naive Bayes illustrates why a single metric can mislead: its chosen validation threshold attains recall 1.0 but produces 414,902 false positives and precision about 0.003. Conversely, a high ROC-AUC can coincide with a nontrivial number of alerts when the negative class is very large. AP provides a ranking summary, while the operating point determines the actual investigation volume.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/09_validation_precision_recall.png}
+\caption{Precision-recall curves for all seven models on the complete random validation partition. KNN was trained on a 50,000-row sample; the comparison uses different model resource settings. Curves and model selection use validation data.}
+\label{fig:pr}
+\end{figure*}
+
+\subsection{Class weighting and threshold trade-off}
+Notebook 04 compares unweighted and class-weighted logistic regression on the same validation data. At the default threshold of 0.5, the unweighted model obtains precision 0.9010 and recall 0.0739, with 10 false positives and 1,141 false negatives. The weighted model at the same threshold obtains recall 0.9302 but precision 0.0173 and 65,050 false positives. Thus, weighting changes the operating behaviour substantially; high recall alone is not sufficient if the alert volume is operationally infeasible.
+
+When each threshold is selected by validation F1, unweighted logistic regression has precision 0.2423, recall 0.2354, F1 0.2388 and AP 0.1781. The weighted version has precision 0.2917, recall 0.2159, F1 0.2481 and AP 0.1438. These selected thresholds differ markedly (approximately 0.0681 and 0.9999), and the validation F1 comparison is optimistic. Class weighting does not automatically improve AP or guarantee calibrated probabilities; it changes the objective and often the scale of scores. The comparison does not optimize a real institution's cost function.
+
+\subsection{Exploratory random-test evaluation}
+The documented XGBoost refit obtains test AP 0.7562 and ROC-AUC 0.9966 on 954,393 random-test rows. At the validation-selected threshold of 0.32128769, it obtains precision 0.8287, recall 0.6558, F1 0.7322 and accuracy 0.99938. The confusion matrix in Figure~\ref{fig:cm} contains 808 true positives, 167 false positives, 424 false negatives and 952,994 true negatives. There are 975 alerts in total. Although the accuracy is high, 424 of 1,232 labelled fraud transactions are missed; this demonstrates why the confusion counts are needed alongside accuracy.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\columnwidth]{figures/09_test_confusion_matrix.png}
+\caption{Confusion matrix for the selected XGBoost refit on the random test partition at the validation-selected threshold. The partition was previously examined and scored, so this result is exploratory rather than a blind test.}
+\label{fig:cm}
+\end{figure}
+
+The test statistics cannot be treated as a one-time independent estimate. First, EDA summarized the complete dataset. Second, an earlier comparison scored another native XGBoost booster on the same random test rows. Third, the chronological evaluation below shares rows with the random partitions. The current model was chosen by validation AP, but these prior uses nevertheless prevent a claim of an untouched final test. No independent real-world or external dataset is evaluated.
+
+\subsection{Feature ablations}
+Notebook 10 retrains three XGBoost models with the same random training and validation rows and the same fixed algorithm settings. The full-feature run is both the reference for these ablations and the XGBoost candidate in notebook 09. Table~\ref{tab:ablation} shows that removing the simulator step reduces validation AP from 0.7823 to 0.7699, while removing both pre-transaction balance features reduces AP to 0.3456. Each ablation uses its own validation F1 threshold. These are sensitivity results for a particular model and partition, not causal effects or proof of availability in production.
+
+\begin{table}[t]
+\centering
+\caption{Same-run XGBoost feature ablation on the random validation partition. Threshold-dependent quantities use each configuration's validation-selected threshold.}
+\label{tab:ablation}
+\begin{tabular}{lrrrr}
+\toprule
+Features & AP & Prec. & Recall & F1 \\
+\midrule
+All features & .7823 & .8340 & .6891 & .7547 \\
+Without step & .7699 & .7778 & .7045 & .7394 \\
+No balances & .3456 & .5160 & .3003 & .3797 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Chronological stress test}
+The chronological experiment fits a separate XGBoost model using simulator hours 1--480, chooses its threshold on hours 481--600, and evaluates hours 601--744. The late period has 103,573 transactions, 1,600 fraud labels and prevalence 1.5448\%. Its measured AP is 0.9247, precision 0.9541 and recall 0.7400; the 1,241 alerts include 57 false positives, while 416 frauds are missed. Figure~\ref{fig:robust} combines this analysis with the feature ablations.
+
+The late-period AP is higher than random-test AP, but these numbers do not compare the same population or training history. In particular, late-period fraud prevalence is much larger than the roughly 0.129\% random-split prevalence. Precision and AP depend on prevalence, and simulator time can encode artificial structure. The chronological and random partitions overlap and are not external replications; this diagnostic does not demonstrate that performance improved in a real deployment.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/10_robustness_summary.png}
+\caption{Project-generated summary of validation feature ablations and chronological evaluation. The random and chronological protocols use different, overlapping populations and fraud prevalences; their metrics should not be interpreted as independent external comparisons.}
+\label{fig:robust}
+\end{figure*}
+
+\section{Discussion and Limitations}
+\subsection{What the results support}
+Within the fixed experiment, a documented XGBoost refit gives the highest validation AP among the seven configured candidates. It improves on the simple logistic baseline and offers a particular threshold-dependent balance between fraud detection and alert volume. Removing balance fields substantially changes the validation result, so the assumed availability of those fields is central to interpreting this project. Neither comparison isolates a universal advantage of one model class or a causal role for any feature.
+
+The data analysis also highlights the danger of overinterpreting easy benchmark patterns. In this PaySim file, fraud labels occur only for transfers and cash-outs. A model can exploit transaction type and simulator-specific balances, but real fraud can occur in other transaction categories. The hourly step may also capture patterns of the simulator rather than a stable real-world time effect. External testing would need to check the availability and semantics of every input at the actual decision point.
+
+\subsection{Limitations of evaluation}
+The random split is made by transaction, so the same account or related transactions may appear in multiple partitions. No group-disjoint split, temporal gap or independently acquired data is used. The chronological test limits training to earlier simulator hours but may still contain related accounts and uses the same synthetic source. The class prevalence also shifts across simulated periods, affecting precision and AP. Earlier data exploration and repeated scoring on the random test set mean that our test results are exploratory and may be biased by development decisions.
+
+Model settings reflect a feasible course project, not an exhaustive tuning study. The KNN and forest have explicit resource restrictions, the ANN was trained for five epochs, and no uncertainty intervals or repeated seeds are reported. The score distributions were not calibrated; neither the XGBoost nor weighted ANN score should automatically be interpreted as a reliable real-world probability. Costs of false positives and false negatives, customer impact, fairness, drift, delayed labels, adversarial behaviour and operational latency have not been established. These omissions limit deployment claims.
+
+\subsection{Checkpoint provenance}
+The originally supplied native XGBoost booster achieved validation AP 0.8482, whereas a cached result in notebook 06 recorded approximately 0.7823. The source of the discrepancy could not be established, and the earlier native booster does not independently embed the full dataset/split provenance. We retain its historical test summary rather than silently replacing the evidence. The results in this paper use notebook 10's newly trained full-feature refit and its matching preprocessor, which produce validation AP 0.7823. This refit was developed after the earlier test score had been observed; it does not restore the test partition to an untouched state.
+
+\section{Reproducibility and Deliverables}
+\subsection{Repository and file organization}
+The project repository is \url{https://github.com/Amankr2704/Financial-fraud-detection}. The project is notebook-first: \texttt{notebooks/01--02} contain dataset setup and EDA; \texttt{03--08} contain baseline and ANN experiments; \texttt{10} contains the feature and chronological refits; and \texttt{09} contains the full comparison and exploratory test evaluation. The reusable data loader and neural network are in \texttt{src/}; checkpoints are under \texttt{models/}; tables and figures are under \texttt{results/}; and the local interface is under \texttt{demo/}. The exact package requirements are in \texttt{requirements.txt}, with additional instructions in \texttt{README.md} and \texttt{REPRODUCIBILITY.md}.
+
+\subsection{Environment and reproduction instructions}
+The recorded environment is Windows 64-bit, Python 3.15.2, pandas 3.1.1, NumPy 2.5.4, scikit-learn 1.9.1, PyTorch 2.15.0 CPU and XGBoost 3.4.1. Training and scoring use CPU; the recorded machine had approximately 15.3 GiB of memory. The full version list is pinned in the repository. Floating-point results and run times may vary across platforms and versions.
+
+To reproduce the workflow, clone the repository, download the PaySim CSV \cite{kaggle} and place it at the path documented in \texttt{data/README.md}. Create a Python 3.15.2 environment and install \texttt{requirements.txt}; select that environment as the VS Code Jupyter kernel. Run notebooks 01--08, then notebook 10, then notebook 09. This order matters because notebook 09 loads the full-feature XGBoost refit trained by notebook 10. Running training cells can replace generated checkpoints. The repository also provides \texttt{scripts/smoke\_check.py} and \texttt{scripts/verify\_results.py} to check checkpoint loading and the internal consistency of recorded metrics.
+
+The dataset's SHA-256 is shown below in two consecutive fragments; concatenate them to obtain the full digest:
+\begin{center}
+\footnotesize\ttfamily
+16910f90577b0d981bf8ff289714510b\\
+b89bc71bff7d3f220f024e287e4eea6b
+\end{center}
+No raw dataset file is required in the Git repository. The exact digest and acquisition instructions are also recorded in the project documentation.
+
+\subsection{Checkpoints and working demo}
+The selected native booster is 277,464 bytes. Its path is \path{models/robustness/full_features.ubj}; its matching fitted preprocessor is 1,249 bytes. Both are included in the repository and must be used together. A packaged local refit checkpoint is also provided. The KNN checkpoint is about 1.7 MB and stores transformed synthetic training examples; the ANN weights, preprocessing and metadata are separate files. These checkpoints are small enough to be included, so an external model-hosting link is not necessary. Only trusted joblib files should be loaded because deserialization can execute code.
+
+For a live demonstration, run the project Python environment with \path{demo/app.py} from the repository root and open \url{http://127.0.0.1:8765}. The local interface loads the selected booster and fitted preprocessor, accepts the five inputs, and compares the score with the saved threshold. Two synthetic examples are provided to illustrate decisions on both sides of the threshold. The demo is for research presentation rather than real financial decisions; the CSV is not required for inference.
+
+\subsection{Reproducibility declaration}
+We provide the dataset fingerprint, source, split seed, preprocessing, model configurations, checkpoints, measured metrics, figures and code needed to reproduce the documented workflow. The pinned requirements were installed in a fresh environment on the \emph{same} Windows machine, and dependency, checkpoint-loading and saved-metric consistency checks passed. A complete independent retraining on another computer has \emph{not} been performed. We therefore claim documented repeatability and successful same-machine smoke checks, not independently verified reproducibility. The existing artifact manifest and history file are snapshots and do not automatically include later commits.
+
+\subsection{Commit history}
+The source revision checked for this report is the GitHub \texttt{main} commit whose full SHA-1 is shown below, split into two consecutive fragments:
+\begin{center}
+\footnotesize\ttfamily
+39a3f97bf1057d010f94\\
+297db96b35a19cb8da81
+\end{center}
+Table~\ref{tab:commits} lists the available project commits with abbreviated hashes and author timestamps. Each abbreviated hash links to the full commit on GitHub in the PDF. All times are in UTC+05:30 and are the author timestamps recorded in Git; they should not be confused with independent evidence of experiment execution. A report commit made later cannot be included in the snapshot it precedes. The live command \texttt{git log --all --date=iso-strict} provides the complete current history.
+
+\begin{table}[t]
+\centering
+\caption{Project commit history at report preparation. Hashes are linked to full GitHub commits; timestamps are author time (UTC+05:30).}
+\label{tab:commits}
+\setlength{\tabcolsep}{2.5pt}
+\scriptsize
+\begin{tabular}{lll}
+\toprule
+Hash & Timestamp & Recorded change \\
+\midrule
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/39a3f97bf1057d010f94297db96b35a19cb8da81}{39a3f97} & 2026-11-26 16:56:33 & Live demo \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/9827396488c97b5292391366b6ae3c992e67a7c4}{9827396} & 2026-11-26 16:39:47 & Notebook cleanup \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/360cf31b4d06a226c25a058fd6fed97142cf1cb1}{360cf31} & 2026-11-26 12:15:09 & Final check \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/2dbc3012c36be48a16d5dfc5cd82bb216a608013}{2dbc301} & 2026-11-17 16:39:54 & Test run \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/5c653e3db962dcd042b2c2793dfc8467423a4b6d}{5c653e3} & 2026-11-16 02:11:33 & Result metrics \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/f592ead7b4f6549c109c3458ba4157d6f2b2c4c0}{f592ead} & 2026-11-16 01:49:00 & README and KNN \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/0d4d544de4750298812059bc7c3e754279b552ef}{0d4d544} & 2026-11-14 18:24:52 & Merge main \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/4ccc8a8bb2ca690b86d8525894e415dda8d87334}{4ccc8a8} & 2026-11-14 18:20:45 & Boosting \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/6a3f63a4754758ede805e527e0bdbffc3b401eff}{6a3f63a} & 2026-11-14 01:13:42 & Check RF \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/83e00ffda35d16b5b257b0436464b237738ba2fe}{83e00ff} & 2026-11-12 02:58:51 & Add KNN \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/f3258c856ddf07963b11e2274f0fc231eb8819b5}{f3258c8} & 2026-11-12 02:48:52 & Ignore folder \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/debe5a4cb455e3e32836b009e41ab0354c8f3eb9}{debe5a4} & 2026-11-12 02:46:17 & Environment cleanup \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/f0b817789cb3ede063f863934db5b8be49686237}{f0b8177} & 2026-11-12 02:44:00 & Data-loader reuse \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/08036166b357fcb340c072d33bfae05dbe82d6ce}{0803616} & 2026-11-11 15:54:48 & Random Forest \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/78d7aa3e0690e4a158414335a9af58ed8e2d5002}{78d7aa3} & 2026-11-10 18:58:46 & Baseline \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/301b3e1092f5e4b2fc19f4c9ce71ad3bcb5d2c77}{301b3e1} & 2026-11-09 20:58:20 & EDA \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/5e718513d50a99864be18feb93c531bc32ac15e6}{5e71851} & 2026-11-08 22:22:09 & Setup and dataset \\
+\href{https://github.com/Amankr2704/Financial-fraud-detection/commit/d19c3f13c09a5af278175f40e36d18ba4c797332}{d19c3f1} & 2026-11-08 21:38:35 & Initial commit \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+We compared seven configured classifiers on a severely imbalanced synthetic transaction dataset. A documented XGBoost refit achieved the highest validation AP (0.7823); its exploratory random-test precision and recall were 0.8287 and 0.6558 at a validation-selected threshold. A same-run ablation showed substantial dependence on pre-transaction balance features. The code, trained artifacts, figures and demonstration support inspection and repeatable execution, but the synthetic data, overlapping protocols and repeated test use limit generalization. A stronger follow-up would use a genuinely untouched external dataset, time- and account-aware evaluation, multiple seeds, uncertainty estimates, calibration analysis and independently repeated training.
+
+\begin{thebibliography}{9}
+\bibitem{breiman} Leo Breiman. Random forests. \emph{Machine Learning}, 45:5--32, 2001. \url{https://doi.org/10.1023/A:1010933404324}.
+\bibitem{xgboost} Tianqi Chen and Carlos Guestrin. XGBoost: A scalable tree boosting system. In \emph{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, 2016. \url{https://doi.org/10.1145/2939672.2939785}.
+\bibitem{hajek} Petr Hajek, Mohammad Zoynul Abedin, and Uthayasankar Sivarajah. Fraud detection in mobile payment systems using an XGBoost-based framework. \emph{Information Systems Frontiers}, 2022. \url{https://doi.org/10.1007/s10796-022-10346-6}.
+\bibitem{adam} Diederik P. Kingma and Jimmy Ba. Adam: A method for stochastic optimization. In \emph{International Conference on Learning Representations}, 2015. \url{https://arxiv.org/abs/1412.6980}.
+\bibitem{paysim} Edgar Alonso Lopez-Rojas, Ahmad Elmir, and Stefan Axelsson. PaySim: A financial mobile money simulator for fraud detection. In \emph{European Modeling and Simulation Symposium}, 2016. \url{https://www.msc-les.org/proceedings/emss/2016/EMSS2016_249.pdf}.
+\bibitem{sklearn} Fabian Pedregosa et al. Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research}, 12:2825--2830, 2011. \url{https://www.jmlr.org/papers/v12/pedregosa11a.html}.
+\bibitem{saito} Takaya Saito and Marc Rehmsmeier. The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. \emph{PLOS ONE}, 10(3):e0118432, 2015. \url{https://doi.org/10.1371/journal.pone.0118432}.
+\bibitem{kaggle} PaySim dataset. Synthetic financial datasets for fraud detection. Kaggle. \url{https://www.kaggle.com/datasets/ealaxi/paysim1}. Accessed 26 November 2026.
+\end{thebibliography}
+\end{document}
