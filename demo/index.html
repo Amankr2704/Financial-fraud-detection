@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PaySim Fraud Detection | Project Demo</title>
+  <style>
+    :root { color-scheme: light; --ink:#152d3c; --muted:#5c7078; --green:#087e75; --line:#dae5e2; --paper:#f2f6f4; --orange:#b1512e; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+    header { background:#102b36; color:#fff; padding:22px max(5vw,24px); }
+    .top { max-width:1260px; margin:auto; display:flex; justify-content:space-between; gap:18px; align-items:center; }
+    .brand { font-size:14px; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
+    .brand span { color:#73dace; }
+    .tag { font-size:13px; color:#cee6df; }
+    main { max-width:1260px; margin:0 auto; padding:48px 24px 60px; }
+    .eyebrow { text-transform:uppercase; color:var(--green); font-size:12px; letter-spacing:.13em; font-weight:800; margin:0 0 12px; }
+    h1 { font-size:clamp(32px,4vw,49px); line-height:1.12; letter-spacing:-.035em; margin:0; max-width:850px; }
+    .intro { max-width:760px; line-height:1.6; color:var(--muted); margin:16px 0 30px; font-size:16px; }
+    .notice { background:#e4f1ed; color:#315b54; border-left:3px solid #43a99b; padding:13px 17px; font-size:13px; line-height:1.5; margin-bottom:28px; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:24px; align-items:start; }
+    .panel { background:#fff; border:1px solid var(--line); border-radius:12px; padding:28px; box-shadow:0 7px 25px rgba(27,69,56,.04); }
+    .panel-top { display:flex; align-items:start; justify-content:space-between; gap:14px; margin-bottom:24px; }
+    h2 { margin:0; font-size:21px; letter-spacing:-.015em; }
+    .sub { color:var(--muted); font-size:13px; line-height:1.5; margin:6px 0 0; }
+    .examples { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px; }
+    button { cursor:pointer; font:inherit; }
+    .example { border:1px solid #c9ddd7; color:#245c54; background:#f7fbf9; padding:8px 12px; border-radius:6px; font-size:13px; font-weight:650; }
+    .example:hover { background:#e4f3ee; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:17px; }
+    label { display:block; font-size:13px; font-weight:700; margin-bottom:7px; }
+    input, select { width:100%; border:1px solid #bfcecb; border-radius:7px; padding:12px 11px; font:inherit; color:var(--ink); background:white; min-height:46px; }
+    input:focus, select:focus, button:focus-visible { outline:3px solid #b2e6dc; outline-offset:2px; border-color:var(--green); }
+    .help { display:block; color:#6a7f84; font-size:11px; margin-top:5px; line-height:1.35; }
+    .wide { grid-column:1/-1; }
+    .primary { width:100%; background:var(--green); color:#fff; border:0; border-radius:7px; font-weight:750; padding:14px; margin-top:23px; }
+    .primary:hover { background:#066a63; } .primary:disabled { opacity:.65; cursor:wait; }
+    .result { min-height:390px; display:flex; flex-direction:column; }
+    .status { display:inline-block; align-self:flex-start; border-radius:5px; background:#edf4f1; color:#527067; font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:7px 9px; }
+    .status.flagged { background:#ffefe8; color:#a34525; } .status.clear { background:#e3f4ed; color:#08724f; }
+    .result h3 { font-size:27px; letter-spacing:-.025em; line-height:1.2; margin:20px 0 8px; }
+    .explanation { font-size:15px; line-height:1.6; color:var(--muted); }
+    .score { font-size:clamp(42px,5vw,65px); font-weight:750; letter-spacing:-.045em; margin:20px 0 0; color:var(--ink); }
+    .score-label { color:var(--muted); font-size:13px; margin-top:2px; }
+    .bar { margin:22px 0 8px; height:9px; background:#e6eeeb; border-radius:99px; overflow:hidden; }
+    .bar span { display:block; height:100%; background:#179c8d; width:0; transition:width .3s ease; }
+    .measure { display:flex; justify-content:space-between; color:#667c7c; font-size:12px; }
+    .rule { margin-top:22px; padding-top:18px; border-top:1px solid var(--line); color:#425e60; font-size:13px; line-height:1.6; }
+    .error { color:#a43822; background:#fff1ed; border-radius:6px; padding:11px 13px; font-size:13px; margin-top:16px; }
+    .hidden { display:none !important; }
+    footer { padding-top:27px; color:#657b7d; font-size:12px; line-height:1.6; }
+    @media(max-width:800px){ main{padding-top:32px} .layout{grid-template-columns:1fr} .panel{padding:22px} .tag{display:none} }
+    @media(max-width:480px){ .grid{grid-template-columns:1fr} .wide{grid-column:auto} }
+  </style>
+</head>
+<body>
+  <header><div class="top"><div class="brand">FINANCIAL FRAUD <span>/</span> RESEARCH DEMO</div><div class="tag">PaySim · XGBoost · Local prediction</div></div></header>
+  <main>
+    <p class="eyebrow">Interactive model demonstration</p>
+    <h1>Does this transaction raise a fraud alert?</h1>
+    <p class="intro">Enter the five features used by our selected model. The demo applies the saved preprocessing, XGBoost model and validation-selected threshold.</p>
+    <div class="notice"><strong>Research demonstration:</strong> PaySim is synthetic. The score is a model estimate and has not been checked for calibration. A flag is not proof of fraud and this tool is not for real financial decisions.</div>
+    <div class="layout">
+      <section class="panel" aria-labelledby="input-title">
+        <div class="panel-top"><div><h2 id="input-title">Transaction details</h2><p class="sub">Choose an example or enter your own values.</p></div></div>
+        <div class="examples"><button class="example" type="button" id="example-low">Load lower-score example</button><button class="example" type="button" id="example-high">Load higher-score example</button></div>
+        <form id="form">
+          <div class="grid">
+            <div><label for="type">Transaction type</label><select id="type" name="type" required><option>PAYMENT</option><option>TRANSFER</option><option>CASH_OUT</option><option>CASH_IN</option><option>DEBIT</option></select></div>
+            <div><label for="step">Simulation time step</label><input id="step" name="step" type="number" min="1" max="744" step="1" required><span class="help">Whole number from 1 to 744; one step is about one simulated hour.</span></div>
+            <div class="wide"><label for="amount">Transaction amount</label><input id="amount" name="amount" type="number" min="0" max="1000000000000" step="any" required><span class="help">Amounts use the dataset's units.</span></div>
+            <div><label for="oldbalanceOrg">Sender balance before transaction</label><input id="oldbalanceOrg" name="oldbalanceOrg" type="number" min="0" max="1000000000000" step="any" required></div>
+            <div><label for="oldbalanceDest">Receiver balance before transaction</label><input id="oldbalanceDest" name="oldbalanceDest" type="number" min="0" max="1000000000000" step="any" required></div>
+          </div>
+          <button class="primary" id="submit" type="submit">Evaluate transaction</button>
+          <div id="error" class="error hidden" role="alert"></div>
+        </form>
+      </section>
+      <section class="panel result" aria-labelledby="result-title" aria-live="polite">
+        <div class="panel-top"><div><h2 id="result-title">Model result</h2><p class="sub">Prediction from the selected XGBoost refit.</p></div></div>
+        <div id="empty"><span class="status">Ready</span><h3>Run a transaction</h3><p class="explanation">Select an example and click <strong>Evaluate transaction</strong> to see the model score and alert decision.</p></div>
+        <div id="output" class="hidden">
+          <span id="status" class="status"></span><h3 id="headline"></h3><p id="explanation" class="explanation"></p>
+          <div class="score" id="score"></div><div class="score-label">Model-estimated fraud score</div>
+          <div class="bar" aria-hidden="true"><span id="bar-fill"></span></div><div class="measure"><span>0%</span><span>100%</span></div>
+          <div class="rule">Decision rule: flag if the score is at or above <strong id="threshold"></strong>, selected using validation F1. This score alone does not confirm the true label.</div>
+        </div>
+        <div class="rule">The model was trained on PaySim using transaction type, step, amount, and both pre-transaction balances. The receiver balance is assumed available at decision time.</div>
+      </section>
+    </div>
+    <footer>Local demonstration: inputs are processed on this computer and are not saved by the demo. The project’s random-test results are exploratory because test data was examined and scored previously. See the notebook and REPRODUCIBILITY.md for full details.</footer>
+  </main>
+  <script>
+    const form=document.querySelector('#form'), error=document.querySelector('#error'), button=document.querySelector('#submit');
+    let config;
+    function resetResult() { document.querySelector('#output').classList.add('hidden'); document.querySelector('#empty').classList.remove('hidden'); }
+    function fill(sample) { for (const [name,value] of Object.entries(sample)) document.getElementById(name).value=value; error.classList.add('hidden'); resetResult(); }
+    async function initialize() {
+      try { const response=await fetch('/api/config'); if(!response.ok) throw new Error('Configuration unavailable'); config=await response.json(); fill(config.examples.low); }
+      catch (_) { error.textContent='Could not load the model configuration. Check the terminal and restart the demo.'; error.classList.remove('hidden'); button.disabled=true; }
+    }
+    document.querySelector('#example-low').addEventListener('click',()=>{if(config) fill(config.examples.low);});
+    document.querySelector('#example-high').addEventListener('click',()=>{if(config) fill(config.examples.high);});
+    form.addEventListener('input',resetResult);
+    form.addEventListener('change',resetResult);
+    form.addEventListener('submit', async event=>{
+      event.preventDefault(); error.classList.add('hidden'); button.disabled=true; button.textContent='Evaluating…';
+      const values=Object.fromEntries(new FormData(form));
+      for(const name of ['step','amount','oldbalanceOrg','oldbalanceDest']) values[name]=Number(values[name]);
+      try {
+        const response=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
+        const data=await response.json(); if(!response.ok) throw new Error(data.error || 'Prediction failed.');
+        document.querySelector('#empty').classList.add('hidden'); document.querySelector('#output').classList.remove('hidden');
+        const status=document.querySelector('#status'); status.className='status '+(data.flagged?'flagged':'clear'); status.textContent=data.flagged?'Flag for review':'No alert';
+        document.querySelector('#headline').textContent=data.flagged?'Above the alert threshold':'Below the alert threshold';
+        document.querySelector('#explanation').textContent=data.flagged?'The model assigns this transaction a score at or above the chosen cutoff.':'The model assigns this transaction a score below the chosen cutoff.';
+        const percent=data.score*100;
+        document.querySelector('#score').textContent=percent>0 && percent<0.01?'<0.01%':percent.toFixed(2)+'%';
+        document.querySelector('#threshold').textContent=(data.threshold*100).toFixed(2)+'%';
+        document.querySelector('#bar-fill').style.width=(data.score*100)+'%';
+      } catch(e) { error.textContent=e.message || 'Could not reach the demo server.'; error.classList.remove('hidden'); }
+      finally { button.disabled=false; button.textContent='Evaluate transaction'; }
+    });
+    initialize();
+  </script>
+</body>
+</html>

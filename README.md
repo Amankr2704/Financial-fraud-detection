@@ -18,6 +18,18 @@ The following are saved validation results. Precision and recall use thresholds 
 
 The validation rule selected **XGBoost**. On the random test partition it achieved AP 0.756, precision 82.9%, recall 65.6%, and F1 0.732 (167 false alerts and 424 missed frauds). This is an exploratory evaluation: earlier EDA examined the full dataset, the same test partition was previously scored using a different booster, and some rows overlap the chronological evaluation. PaySim is synthetic and neither protocol is an independent external evaluation.
 
+## Working demo
+
+The local demo loads the documented XGBoost refit, its fitted preprocessor and the validation-selected threshold. It scores one entered transaction without retraining, modifying checkpoints or requiring the dataset CSV. From the project folder in the VS Code PowerShell terminal:
+
+```powershell
+.\.venv\Scripts\python.exe demo\app.py
+```
+
+Open **http://127.0.0.1:8765** in a browser. Use the lower-score and higher-score examples, or enter transaction type, simulation step, amount and both pre-transaction balances. Click **Evaluate transaction**. The interface shows the model score and whether it crosses the selected threshold; a flag is not proof of fraud. Stop the server with **Ctrl+C** in its terminal. If the port is already in use, run `.\.venv\Scripts\python.exe demo\app.py --port 8766` and open `http://127.0.0.1:8766`.
+
+Install the pinned requirements and keep the trusted `models/robustness/full_features.ubj`, matching preprocessor, and `results/metrics/09_experiment_summary.json` and `10_robustness_details.json` together. Verify startup without a browser using `.\.venv\Scripts\python.exe demo\app.py --check`. Inputs are handled locally and are not saved. This is a synthetic-data research demo, not a real fraud decision system; scores have not been checked for calibration.
+
 ## Project structure
 
 - `data/raw/` - original PaySim CSV, excluded from Git.
@@ -39,6 +51,7 @@ The validation rule selected **XGBoost**. On the random test partition it achiev
 - `models/ann_baseline.pt`, `models/ann_preprocessor.joblib` and `models/ann_baseline.json` - ANN weights, preprocessing and metadata.
 - `models/knn_baseline.joblib` - sampled-training KNN checkpoint; it contains transformed rows from the synthetic training sample.
 - `models/robustness/` - native XGBoost robustness boosters and their preprocessing pipelines.
+- `demo/` - local interactive prediction demo using the selected XGBoost refit.
 - `src/` - reusable project code.
 - `results/figures/` and `results/metrics/` - generated results.
 - `reports/` - report materials.
