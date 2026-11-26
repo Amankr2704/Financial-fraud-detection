@@ -12,10 +12,29 @@
 !/models/random_forest_baseline.joblib
 !/models/xgboost_baseline.joblib
 !/models/xgboost_baseline.ubj
+!/models/xgboost_verified_refit.joblib
+!/models/knn_baseline.joblib
+!/models/ann_baseline.pt
+!/models/ann_baseline.json
+!/models/ann_preprocessor.joblib
+!/models/robustness/
+!/models/robustness/*
 /results/figures/*
 !/results/figures/.gitkeep
+!/results/figures/09_validation_precision_recall.png
+!/results/figures/09_test_confusion_matrix.png
+!/results/figures/10_robustness_summary.png
 /results/metrics/*
 !/results/metrics/.gitkeep
+!/results/metrics/07_knn_baseline_validation.csv
+!/results/metrics/07_knn_baseline_validation.json
+!/results/metrics/09_validation_all_models.csv
+!/results/metrics/09_reserved_test_selected_model.csv
+!/results/metrics/09_experiment_summary.json
+!/results/metrics/09_previous_native_exploration.json
+!/results/metrics/10_feature_ablation_validation.csv
+!/results/metrics/10_chronological_results.csv
+!/results/metrics/10_robustness_details.json
 
 # Python and notebook files
 .venv/

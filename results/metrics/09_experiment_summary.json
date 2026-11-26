@@ -1,0 +1,52 @@
+{
+  "selection_rule": "highest full-validation average precision; validation F1 threshold",
+  "xgboost_checkpoint": "models/robustness/full_features.ubj",
+  "test_reused": true,
+  "selected_model": "XGBoost",
+  "selected_threshold": 0.32128769159317017,
+  "dataset_sha256": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
+  "seed": 42,
+  "split": "stratified 70/15/15, two train_test_split calls",
+  "features": [
+    "step",
+    "amount",
+    "oldbalanceOrg",
+    "oldbalanceDest",
+    "type"
+  ],
+  "knn_training_rows": 50000,
+  "test_result": {
+    "average_precision": 0.7561870426328026,
+    "roc_auc": 0.9966251779264286,
+    "threshold": 0.32128769159317017,
+    "precision": 0.8287179487179487,
+    "recall": 0.6558441558441559,
+    "f1": 0.7322156773901224,
+    "accuracy": 0.999380758241102,
+    "tn": 952994,
+    "fp": 167,
+    "fn": 424,
+    "tp": 808,
+    "alert_rate_percent": 0.10215917342226945,
+    "model": "XGBoost",
+    "rows": 954393,
+    "fraud": 1232,
+    "inference_seconds": 1.3737269000002925
+  },
+  "limitations": [
+    "Earlier exploratory data analysis included aggregate statistics from the complete dataset, including the test partition.",
+    "The same random test partition was previously scored with a different native XGBoost booster and overlaps the chronological protocol.",
+    "Random transaction split is not temporal or account-disjoint.",
+    "PaySim is synthetic.",
+    "KNN is trained on 50,000 sampled training rows; model resource settings differ.",
+    "Validation selects models and thresholds; validation F1 is optimistic."
+  ],
+  "versions": {
+    "python": "3.15.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "scikit_learn": "1.9.1",
+    "torch": "2.15.0+cpu",
+    "xgboost": "3.4.1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "timestamp_utc": "2026-11-26T06:35:29.886343+00:00",
+  "platform": "Windows 64-bit, same machine",
+  "python": "3.15.2",
+  "requirements_install": "passed in a fresh virtual environment",
+  "pip_check": "passed",
+  "checkpoint_smoke_check": "passed on 1,024 synthetic input rows",
+  "saved_metrics_consistency_check": "passed",
+  "full_independent_retraining": "not performed",
+  "notes": "No performance was inferred from the smoke-check rows. Existing checkpoints and saved metrics were used."
+}

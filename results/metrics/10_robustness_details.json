@@ -1,0 +1,59 @@
+{
+  "dataset_sha256": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
+  "seed": 42,
+  "model": "XGBoost histogram, 100 rounds, max_depth 6, learning_rate 0.1, subsample 0.8, colsample_bytree 0.9",
+  "random_ablation_features": {
+    "Full features (refit)": [
+      "step",
+      "amount",
+      "oldbalanceOrg",
+      "oldbalanceDest",
+      "type"
+    ],
+    "Without simulator step": [
+      "amount",
+      "oldbalanceOrg",
+      "oldbalanceDest",
+      "type"
+    ],
+    "Without both balances": [
+      "step",
+      "amount",
+      "type"
+    ]
+  },
+  "full_features": [
+    "step",
+    "amount",
+    "oldbalanceOrg",
+    "oldbalanceDest",
+    "type"
+  ],
+  "chronological_cutoffs": {
+    "train": [
+      1,
+      480
+    ],
+    "validation": [
+      481,
+      600
+    ],
+    "late": [
+      601,
+      744
+    ]
+  },
+  "chronological_threshold": 0.6511220335960388,
+  "limitations": [
+    "Chronological and random partitions overlap and are not independent external data.",
+    "Earlier EDA summarized the entire dataset.",
+    "PaySim is synthetic; account overlap may remain."
+  ],
+  "versions": {
+    "python": "3.15.2",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "scikit_learn": "1.9.1",
+    "xgboost": "3.4.1"
+  }
+}

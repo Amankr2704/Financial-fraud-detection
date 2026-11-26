@@ -1,0 +1,53 @@
+{
+  "reason": "The team-provided native XGBoost booster had uncertain provenance and did not match cached notebook 06 results; final comparison now uses a documented same-run refit from notebook 10.",
+  "previous_validation_ap": 0.8481983179499705,
+  "previous_summary": {
+    "selection_rule": "highest full-validation average precision; validation F1 threshold",
+    "selected_model": "XGBoost",
+    "selected_threshold": 0.32656940817832947,
+    "dataset_sha256": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
+    "seed": 42,
+    "split": "stratified 70/15/15, two train_test_split calls",
+    "features": [
+      "step",
+      "amount",
+      "oldbalanceOrg",
+      "oldbalanceDest",
+      "type"
+    ],
+    "knn_training_rows": 50000,
+    "test_result": {
+      "average_precision": 0.8422935080285923,
+      "roc_auc": 0.9990505940881849,
+      "threshold": 0.32656940817832947,
+      "precision": 0.8574199806013579,
+      "recall": 0.7175324675324676,
+      "f1": 0.7812638091029607,
+      "accuracy": 0.9994813457349331,
+      "tn": 953014,
+      "fp": 147,
+      "fn": 348,
+      "tp": 884,
+      "alert_rate_percent": 0.10802677722908698,
+      "model": "XGBoost",
+      "rows": 954393,
+      "fraud": 1232,
+      "inference_seconds": 1.4283935999999358
+    },
+    "limitations": [
+      "Earlier exploratory data analysis included aggregate statistics from the complete dataset, including the test partition.",
+      "Random transaction split is not temporal or account-disjoint.",
+      "PaySim is synthetic.",
+      "KNN is trained on 50,000 sampled training rows; model resource settings differ.",
+      "Validation selects models and thresholds; validation F1 is optimistic."
+    ],
+    "versions": {
+      "python": "3.15.2",
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "scikit_learn": "1.9.1",
+      "torch": "2.15.0+cpu",
+      "xgboost": "3.4.1"
+    }
+  }
+}

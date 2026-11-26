@@ -1,0 +1,49 @@
+{
+  "evaluation_partition": "validation",
+  "test_partition_scored": false,
+  "metrics_csv": "07_knn_baseline_validation.csv",
+  "models": {
+    "K-nearest neighbors": {
+      "threshold": 0.1463691436,
+      "threshold_selection": "maximum F1 on validation",
+      "estimator_params": {
+        "algorithm": "kd_tree",
+        "leaf_size": 30,
+        "metric": "minkowski",
+        "metric_params": null,
+        "n_jobs": 1,
+        "n_neighbors": 15,
+        "p": 2,
+        "weights": "distance"
+      }
+    }
+  },
+  "validation_metrics": [
+    {
+      "operating_point": "Default 0.50",
+      "average_precision": 0.2163039357,
+      "ROC_AUC": 0.7106291923,
+      "threshold": 0.5,
+      "precision": 1.0,
+      "recall": 0.007751938,
+      "F1": 0.0153846154,
+      "false_positives": 0,
+      "false_negatives": 128,
+      "alerts": 1,
+      "alert_rate_percent": 0.001
+    },
+    {
+      "operating_point": "F1 selected on sampled validation",
+      "average_precision": 0.2163039357,
+      "ROC_AUC": 0.7106291923,
+      "threshold": 0.1463691436,
+      "precision": 0.4727272727,
+      "recall": 0.2015503876,
+      "F1": 0.2826086957,
+      "false_positives": 29,
+      "false_negatives": 103,
+      "alerts": 55,
+      "alert_rate_percent": 0.055
+    }
+  ]
+}

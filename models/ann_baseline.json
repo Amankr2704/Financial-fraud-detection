@@ -1,0 +1,53 @@
+{
+  "model_name": "PyTorch ANN",
+  "features": [
+    "step",
+    "amount",
+    "oldbalanceOrg",
+    "oldbalanceDest",
+    "type"
+  ],
+  "seed": 42,
+  "split": "stratified 70/15/15, two train_test_split calls",
+  "dataset_sha256": "16910f90577b0d981bf8ff289714510bb89bc71bff7d3f220f024e287e4eea6b",
+  "threshold": 0.990786612033844,
+  "threshold_selection": "max F1 on validation",
+  "best_epoch": 5,
+  "epochs": 5,
+  "positive_weight": 773.7145385742188,
+  "training_seconds": 14.108412999999928,
+  "validation_average_precision": 0.38289773962675383,
+  "validation_roc_auc": 0.9778024075006366,
+  "history": [
+    {
+      "epoch": 1,
+      "weighted_training_loss": 1.0403593207845176,
+      "validation_average_precision": 0.04205029265647804
+    },
+    {
+      "epoch": 2,
+      "weighted_training_loss": 0.6094883228308654,
+      "validation_average_precision": 0.30171946330583665
+    },
+    {
+      "epoch": 3,
+      "weighted_training_loss": 0.5041675528921702,
+      "validation_average_precision": 0.3404478433780082
+    },
+    {
+      "epoch": 4,
+      "weighted_training_loss": 0.44858129026894705,
+      "validation_average_precision": 0.36057104095689524
+    },
+    {
+      "epoch": 5,
+      "weighted_training_loss": 0.40830736921411165,
+      "validation_average_precision": 0.38289773962675383
+    }
+  ],
+  "python_version": "3.15.2",
+  "numpy_version": "2.5.4",
+  "pandas_version": "3.1.1",
+  "sklearn_version": "1.9.1",
+  "torch_version": "2.15.0+cpu"
+}

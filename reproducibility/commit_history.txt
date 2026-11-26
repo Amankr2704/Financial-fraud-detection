@@ -1,0 +1,16 @@
+Snapshot: 2026-11-26T06:44:16.991476+00:00
+2dbc3012c36be48a16d5dfc5cd82bb216a608013 | 2026-11-17T16:39:54+05:30 | Siddharth Bajpai | test run
+5c653e3db962dcd042b2c2793dfc8467423a4b6d | 2026-11-16T02:11:33+05:30 | Siddharth Bajpai | added result metrics
+f592ead7b4f6549c109c3458ba4157d6f2b2c4c0 | 2026-11-16T01:49:00+05:30 | Siddharth Bajpai | updated readme; updated knn
+0d4d544de4750298812059bc7c3e754279b552ef | 2026-11-14T18:24:52+05:30 | Aman | Merge branch 'main' of https://github.com/Amankr2704/Financial-fraud-detection
+4ccc8a8bb2ca690b86d8525894e415dda8d87334 | 2026-11-14T18:20:45+05:30 | Aman | Boosting
+6a3f63a4754758ede805e527e0bdbffc3b401eff | 2026-11-14T01:13:42+05:30 | Bhisham444 | Check RF
+83e00ffda35d16b5b257b0436464b237738ba2fe | 2026-11-12T02:58:51+05:30 | Siddharth Bajpai | Added KNN
+f3258c856ddf07963b11e2274f0fc231eb8819b5 | 2026-11-12T02:48:52+05:30 | Siddharth Bajpai | Ignore folder
+debe5a4cb455e3e32836b009e41ab0354c8f3eb9 | 2026-11-12T02:46:17+05:30 | Siddharth Bajpai | Environment cleanup
+f0b817789cb3ede063f863934db5b8be49686237 | 2026-11-12T02:44:00+05:30 | Siddharth Bajpai | Removed Dataset loading and hashing duplication across notebooks
+08036166b357fcb340c072d33bfae05dbe82d6ce | 2026-11-11T15:54:48+05:30 | Aman | Random Forest
+78d7aa3e0690e4a158414335a9af58ed8e2d5002 | 2026-11-10T18:58:46+05:30 | Aman | Baseline
+301b3e1092f5e4b2fc19f4c9ce71ad3bcb5d2c77 | 2026-11-09T20:58:20+05:30 | Aman | EDA
+5e718513d50a99864be18feb93c531bc32ac15e6 | 2026-11-08T22:22:09+05:30 | Aman | Set up project structure and dataset notebook
+d19c3f13c09a5af278175f40e36d18ba4c797332 | 2026-11-08T21:38:35+05:30 | Amankr2704 | Initial commit
